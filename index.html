@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>San Valentine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --vino:       #6B1A2A;
+      --vino-light: #8B2D3C;
+      --vino-deep:  #3D0A15;
+      --rose:       #C05070;
+      --cream:      #FAF3EE;
+      --parchment:  #F2E8DF;
+      --gold:       #C8A96A;
+      --gold-light: #DFC190;
+      --text-dark:  #2A0A12;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--cream);
+      color: var(--text-dark);
+      font-family: 'Cormorant Garamond', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── CANVAS DE PÉTALOS ── */
+    #petals-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* ── FONDO CON TEXTURA ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(107,26,42,0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(107,26,42,0.05) 0%, transparent 60%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── WRAPPER ── */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 28px 80px;
+    }
+
+    /* ── LÍNEA DECORATIVA SUPERIOR ── */
+    .ornament-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 56px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 0.3s;
+    }
+    .ornament-top .line {
+      height: 1px;
+      width: 80px;
+      background: linear-gradient(to right, transparent, var(--gold));
+    }
+    .ornament-top .line.right {
+      background: linear-gradient(to left, transparent, var(--gold));
+    }
+    .ornament-top svg { width: 18px; height: 18px; fill: var(--gold); opacity: 0.8; }
+
+    /* ── FECHA ── */
+    .date-label {
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(0.65rem, 2vw, 0.75rem);
+      letter-spacing: 0.35em;
+      color: var(--gold);
+      text-transform: uppercase;
+      margin-bottom: 22px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 0.5s;
+    }
+
+    /* ── TÍTULO PRINCIPAL ── */
+    .main-title {
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.9rem, 7vw, 4rem);
+      font-weight: 600;
+      color: var(--vino);
+      line-height: 1.15;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 0.7s;
+    }
+    .main-title span {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(1rem, 3.5vw, 1.6rem);
+      letter-spacing: 0.18em;
+      color: var(--rose);
+      margin-top: 6px;
+    }
+
+    /* ── DIVISOR CON DIAMANTE ── */
+    .divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin: 44px auto;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 0.9s;
+    }
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--vino-light), transparent);
+      max-width: 220px;
+    }
+    .divider svg { width: 10px; height: 10px; fill: var(--vino); }
+
+    /* ── IMAGEN SNOOPY ── */
+    .snoopy-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 44px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 1.1s;
+    }
+    .snoopy-frame {
+      position: relative;
+      border-radius: 50%;
+      width: clamp(130px, 28vw, 180px);
+      height: clamp(130px, 28vw, 180px);
+      box-shadow:
+        0 0 0 2px var(--gold-light),
+        0 0 0 6px var(--cream),
+        0 0 0 8px var(--vino-light),
+        0 6px 28px rgba(107,26,42,0.22);
+      overflow: hidden;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+    }
+    .snoopy-frame:hover {
+      transform: scale(1.04) rotate(1.5deg);
+      box-shadow:
+        0 0 0 2px var(--gold),
+        0 0 0 6px var(--cream),
+        0 0 0 8px var(--vino),
+        0 10px 36px rgba(107,26,42,0.3);
+    }
+    .snoopy-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* ── CUERPO DEL MENSAJE ── */
+    .message-card {
+      background: rgba(255,255,255,0.52);
+      border: 1px solid rgba(200,169,106,0.25);
+      border-radius: 4px;
+      padding: clamp(32px, 6vw, 58px) clamp(24px, 6vw, 64px);
+      position: relative;
+      opacity: 0;
+      animation: fadeUp 1.1s ease forwards 1.3s;
+      backdrop-filter: blur(4px);
+    }
+
+    /* esquinas decorativas */
+    .message-card::before,
+    .message-card::after {
+      content: '';
+      position: absolute;
+      width: 28px; height: 28px;
+      border-color: var(--gold-light);
+      border-style: solid;
+      opacity: 0.6;
+    }
+    .message-card::before {
+      top: 12px; left: 12px;
+      border-width: 1px 0 0 1px;
+    }
+    .message-card::after {
+      bottom: 12px; right: 12px;
+      border-width: 0 1px 1px 0;
+    }
+
+    .saludo {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(1.05rem, 3.5vw, 1.45rem);
+      color: var(--vino-light);
+      letter-spacing: 0.05em;
+      margin-bottom: 26px;
+      display: block;
+    }
+
+    .quote {
+      font-family: 'EB Garamond', serif;
+      font-size: clamp(1.2rem, 4vw, 1.75rem);
+      line-height: 1.75;
+      color: var(--vino-deep);
+      font-weight: 400;
+      margin-bottom: 36px;
+      position: relative;
+      padding-left: 22px;
+      border-left: 2px solid var(--gold-light);
+    }
+    .quote em {
+      font-style: italic;
+      color: var(--vino-light);
+    }
+
+    .body-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1rem, 3.2vw, 1.3rem);
+      line-height: 1.9;
+      color: #4A1520;
+      font-weight: 300;
+    }
+
+    /* ── FIRMA ── */
+    .firma {
+      text-align: right;
+      margin-top: 40px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 1.6s;
+    }
+    .firma-name {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(0.7rem, 2vw, 0.85rem);
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .firma-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+      color: var(--rose);
+      margin-top: 4px;
+    }
+
+    /* ── PIE ── */
+    .footer-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 60px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 1.9s;
+    }
+    .footer-ornament svg { width: 12px; height: 12px; fill: var(--gold-light); }
+    .footer-ornament span {
+      font-family: 'Cinzel', serif;
+      font-size: 0.58rem;
+      letter-spacing: 0.4em;
+      color: var(--gold-light);
+      text-transform: uppercase;
+    }
+
+    /* ── ANIMACIONES ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 480px) {
+      .wrapper { padding: 44px 18px 60px; }
+      .ornament-top .line { width: 40px; }
+      .message-card::before,
+      .message-card::after { width: 18px; height: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas de pétalos -->
+  <canvas id="petals-canvas"></canvas>
+
+  <div class="wrapper">
+
+    <!-- Ornamento superior -->
+    <div class="ornament-top">
+      <div class="line"></div>
+      <svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
+      <div class="line right"></div>
+    </div>
+
+    <!-- Fecha -->
+    <p class="date-label">14 de Febrero &nbsp;·&nbsp; San Valentín</p>
+
+    <!-- Título -->
+    <h1 class="main-title">
+      Para ti
+      <span>que sigues aquí</span>
+    </h1>
+
+    <!-- Divisor -->
+    <div class="divider">
+      <svg viewBox="0 0 10 10"><rect x="3" y="0" width="4" height="4" transform="rotate(45 5 2)"/></svg>
+    </div>
+
+    <!-- Snoopy -->
+    <div class="snoopy-wrap">
+      <div class="snoopy-frame">
+        <img
+          src="https://static.wixstatic.com/media/449abe_7b15686b2118476da4a733a7861dd772~mv2.jpg/v1/fill/w_764,h_764,al_c,q_85,usm_0.66_1.00_0.01,enc_avif,quality_auto/sn-color.jpg"
+          alt="Snoopy"
+          onerror="this.src='https://www.pngall.com/wp-content/uploads/2016/04/Snoopy-Free-Download-PNG.png'"
+        />
+      </div>
+    </div>
+
+    <!-- Tarjeta mensaje -->
+    <div class="message-card">
+      <span class="saludo">Para quien ya sabe que lo es…</span>
+
+      <p class="quote">
+        "Las personas que valen de verdad no necesitan fecha para recordarte que existen —
+        <em>simplemente están, y eso pesa más que cualquier declaración.</em>"
+      </p>
+
+      <p class="body-text">
+        Hoy el mundo celebra el amor con flores y chocolates. Yo prefiero celebrarte
+        a ti: al que estuvo sin preguntar, al que se rió cuando hacía falta,
+        al que guarda silencio exactamente cuando es necesario.
+        <br /><br />
+        Esto no es un mensaje de San Valentín. Es un recordatorio de que
+        hay vínculos que no necesitan etiqueta ni temporada — y el nuestro es uno de esos.
+        Seguimos, y eso dice más que mil palabras escritas en un día cualquiera.
+      </p>
+    </div>
+
+    <!-- Firma -->
+    <div class="firma">
+      <p class="firma-name">Con Mucho Cariño</p>
+      <p class="firma-sub">Edwin / Tu amigo para siempre ✦</p>
+    </div>
+
+    <!-- Pie -->
+    <div class="footer-ornament">
+      <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3"/></svg>
+      <span>Febrero &nbsp;·&nbsp; Amistad sin fecha de caducidad</span>
+      <svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3"/></svg>
+    </div>
+
+  </div>
+
+  <!-- ══ SCRIPT PÉTALOS ══ -->
+  <script>
+    (function () {
+      const canvas = document.getElementById('petals-canvas');
+      const ctx = canvas.getContext('2d');
+      let W, H, petals = [];
+
+      const COLORS = [
+        'rgba(107,26,42,0.18)',
+        'rgba(139,45,60,0.14)',
+        'rgba(192,80,112,0.12)',
+        'rgba(200,169,106,0.10)',
+        'rgba(107,26,42,0.10)',
+      ];
+
+      function resize() {
+        W = canvas.width  = window.innerWidth;
+        H = canvas.height = window.innerHeight;
+      }
+
+      function Petal() {
+        this.reset(true);
+      }
+
+      Petal.prototype.reset = function (initial) {
+        this.x  = Math.random() * W;
+        this.y  = initial ? Math.random() * H : -30;
+        this.r1 = 5  + Math.random() * 7;      // radio mayor
+        this.r2 = 3  + Math.random() * 4;      // radio menor
+        this.angle = Math.random() * Math.PI * 2;
+        this.spin  = (Math.random() - 0.5) * 0.025;
+        this.tilt  = Math.random() * Math.PI * 2;
+        this.tiltSpeed = (Math.random() - 0.5) * 0.02;
+        this.vy = 0.35 + Math.random() * 0.55;
+        this.vx = (Math.random() - 0.5) * 0.4;
+        this.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        this.opacity = 0.6 + Math.random() * 0.4;
+      };
+
+      Petal.prototype.update = function () {
+        this.y    += this.vy;
+        this.x    += this.vx + Math.sin(this.tilt) * 0.3;
+        this.angle += this.spin;
+        this.tilt  += this.tiltSpeed;
+        if (this.y > H + 30) this.reset(false);
+      };
+
+      Petal.prototype.draw = function () {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.globalAlpha = this.opacity;
+
+        // Forma de pétalo con bezier
+        ctx.beginPath();
+        ctx.scale(1, this.r1 / this.r2);
+        ctx.arc(0, 0, this.r2, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+
+        ctx.restore();
+      };
+
+      function init() {
+        resize();
+        petals = [];
+        const N = Math.min(55, Math.floor(W / 22));
+        for (let i = 0; i < N; i++) petals.push(new Petal());
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, W, H);
+        petals.forEach(p => { p.update(); p.draw(); });
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => { resize(); });
+      init();
+      loop();
+    })();
+  </script>
+</body>
+</html>
